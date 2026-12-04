@@ -354,7 +354,8 @@ async def handle_execute_code(arguments: dict[str, Any]) -> dict[str, Any]:
         return {
             "success": False,
             "result": None,
-            "output": "",
+            "stdout": "",
+            "stderr": "",
             "error": str(e),
         }
 
@@ -439,14 +440,14 @@ async def handle_run_skill(arguments: dict[str, Any]) -> dict[str, Any]:
             "result": execution.text,
             "stdout": execution.stdout,
             "stderr": execution.stderr,
-            "output": execution.stdout,
             "error": error_message,
         }
     except Exception as e:
         return {
             "success": False,
             "result": None,
-            "output": "",
+            "stdout": "",
+            "stderr": "",
             "execution_time": 0,
             "error": str(e),
         }

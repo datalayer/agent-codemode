@@ -355,6 +355,48 @@ class TestGenerateSkillsInSandbox:
         assert "exec(" in gen_code  # run_skill exec()s the script directly
         assert "_SKILLS_PATH" in gen_code  # All bindings use the skills path constant
 
+    @pytest.mark.asyncio
+    async def test_run_skill_answers_what_was_printed_once(self, tmp_path: Path):
+        """The sandbox's run_skill answers the script's printed output as stdout, once."""
+        import importlib.util
+
+        from agent_codemode.composition.executor import CodeModeExecutor
+
+        scripts = tmp_path / "skills" / "rows" / "scripts"
+        scripts.mkdir(parents=True)
+        (scripts / "print_rows.py").write_text(
+            "import sys\nprint('row\\n' * 100, end='')\nprint('warn', file=sys.stderr)\n"
+        )
+        config = CodeModeConfig(
+            generated_path=str(tmp_path / "generated"),
+            workspace_path=str(tmp_path / "workspace"),
+            skills_path=str(tmp_path / "skills"),
+        )
+        executor = CodeModeExecutor(registry=ToolRegistry(), config=config)
+        executor._sandbox_client = self.MockRemoteSandbox()
+        executor.set_skills_metadata(SAMPLE_SKILLS_METADATA)
+        executor.generate_skills_in_sandbox()
+
+        spec = importlib.util.spec_from_file_location(
+            "_run_skill_under_test",
+            "/tmp/generated/skills/run_skill.py",  # noqa: S108 - where the sandbox writes it
+        )
+        assert spec and spec.loader
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        ran = await module.run_skill("rows", "print_rows")
+        assert ran["success"] is True
+        assert ran["stdout"] == "row\n" * 100
+        assert ran["stderr"] == "warn\n"
+        assert "output" not in ran
+
+        missing = await module.run_skill("rows", "nope")
+        assert missing["success"] is False
+        assert missing["stdout"] == "" and missing["stderr"] == ""
+        assert "Script not found" in missing["error"]
+        assert "output" not in missing
+
 
 # ---------------------------------------------------------------------------
 # 4. Full codegen + import round-trip (no sandbox needed)
@@ -453,7 +495,7 @@ class TestCodegenImportRoundTrip:
 
             async def mock_caller(name: str, args: dict) -> Any:
                 calls.append((name, args))
-                return {"output": "done", "exit_code": 0, "success": True}
+                return {"stdout": "done", "exit_code": 0, "success": True}
 
             set_tool_caller(mock_caller)
 

@@ -564,9 +564,10 @@ if PYDANTIC_AI_AVAILABLE:
                         }
                         for r in execution.results
                     ],
+                    # What the code printed, once: stdout, not also an "output" twin
+                    # that doubled every printed result in the model's context.
                     "stdout": execution.stdout,
                     "stderr": execution.stderr,
-                    "output": execution.stdout,
                     "execution_time": elapsed,
                     "execution_ok": execution.execution_ok,
                     "execution_error": execution.execution_error,
@@ -581,7 +582,8 @@ if PYDANTIC_AI_AVAILABLE:
                 return {
                     "success": False,
                     "result": None,
-                    "output": "",
+                    "stdout": "",
+                    "stderr": "",
                     "execution_time": 0,
                     "error": str(e),
                 }

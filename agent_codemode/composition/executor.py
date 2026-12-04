@@ -992,7 +992,7 @@ async def run_skill(
         args: Arguments to pass to the script (default: []).
 
     Returns:
-        Dict with keys: output, exit_code, success, error,
+        Dict with keys: stdout, stderr, exit_code, success, error,
         execution_time, script_name.
     \\"\\"\\"
     args = args or []
@@ -1003,7 +1003,8 @@ async def run_skill(
     if not script_path.exists():
         return {{
             "success": False,
-            "output": "",
+            "stdout": "",
+            "stderr": "",
             "error": f"Script not found: {{script_path}}",
             "exit_code": 1,
             "execution_time": 0.0,
@@ -1041,7 +1042,6 @@ async def run_skill(
 
     return {{
         "success": exit_code == 0 and error is None,
-        "output": stdout_text or stderr_text,
         "stdout": stdout_text,
         "stderr": stderr_text,
         "error": error or (stderr_text if exit_code != 0 else None),
