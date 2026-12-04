@@ -214,7 +214,7 @@ The `execute_code` tool returns errors in the result:
 
 ```python
 result = execute_code(code="invalid python code %%")
-# Returns: {"success": False, "error": "SyntaxError: invalid syntax", "output": ""}
+# Returns: {"success": False, "error": "SyntaxError: invalid syntax", "stdout": "", "stderr": "", ...}
 ```
 
 Agents can handle these and retry:
